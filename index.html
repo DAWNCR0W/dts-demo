@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DTS Demo – Dynamic Template Selection Visualizer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- 기본 스타일 -->
+    <style>
+      :root {
+        --bg: #050816;
+        --bg-card: #0b1020;
+        --bg-card-soft: #11182b;
+        --accent: #4f46e5;
+        --accent-soft: rgba(79, 70, 229, 0.12);
+        --accent-2: #22c55e;
+        --text-main: #f9fafb;
+        --text-muted: #9ca3af;
+        --border-subtle: rgba(148, 163, 184, 0.35);
+        --danger: #f97373;
+        --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.85);
+        --radius-xl: 18px;
+        --radius-2xl: 24px;
+        --radius-full: 999px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top, #1f2937 0, #020617 45%, #000 100%);
+        color: var(--text-main);
+      }
+
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+
+      @media (min-width: 768px) {
+        header {
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: flex-end;
+        }
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font-size: clamp(1.9rem, 3vw, 2.4rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .title-highlight {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        background: radial-gradient(circle at top left, #22c55e33, transparent 60%),
+          rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        font-size: 12px;
+        color: #bbf7d0;
+        margin-bottom: 8px;
+      }
+
+      .title-highlight span {
+        font-size: 16px;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        font-size: 14px;
+        max-width: 520px;
+      }
+
+      .badge-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: var(--text-muted);
+        background: rgba(15, 23, 42, 0.8);
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr);
+        gap: 18px;
+      }
+
+      @media (max-width: 960px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .card {
+        background: radial-gradient(circle at top left, #4f46e51a, transparent 50%),
+          var(--bg-card);
+        border-radius: var(--radius-2xl);
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-soft);
+        padding: 18px 18px 16px;
+        backdrop-filter: blur(18px);
+      }
+
+      .card + .card {
+        margin-top: 14px;
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .card-title {
+        font-size: 14px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .card-title-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(79, 70, 229, 0.8);
+      }
+
+      .card-caption {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .pill {
+        font-size: 11px;
+        padding: 4px 9px;
+        border-radius: var(--radius-full);
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: #e5e7eb;
+      }
+
+      .pill-green {
+        border-color: rgba(34, 197, 94, 0.45);
+        color: #bbf7d0;
+        background: rgba(22, 163, 74, 0.12);
+      }
+
+      .pill-purple {
+        border-color: rgba(79, 70, 229, 0.55);
+        color: #c7d2fe;
+        background: rgba(79, 70, 229, 0.14);
+      }
+
+      .pill-orange {
+        border-color: rgba(249, 115, 22, 0.55);
+        color: #fed7aa;
+        background: rgba(248, 113, 22, 0.14);
+      }
+
+      .kpi-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .kpi {
+        flex: 1 1 90px;
+        min-width: 0;
+        padding: 8px 10px;
+        border-radius: var(--radius-xl);
+        background: var(--bg-card-soft);
+        border: 1px solid rgba(148, 163, 184, 0.45);
+      }
+
+      .kpi-label {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .kpi-value {
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 2px;
+      }
+
+      .kpi-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .section-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
+      .section-body {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.6;
+      }
+
+      .question-input {
+        width: 100%;
+        min-height: 64px;
+        border-radius: var(--radius-xl);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: radial-gradient(circle at top left, #4b55631f, transparent 55%),
+          rgba(15, 23, 42, 0.95);
+        color: var(--text-main);
+        font-size: 12px;
+        padding: 8px 10px;
+        resize: vertical;
+      }
+
+      .question-input::placeholder {
+        color: #6b7280;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 10px;
+      }
+
+      .chip {
+        border-radius: var(--radius-full);
+        padding: 4px 9px;
+        font-size: 11px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+
+      .chip:hover {
+        border-color: rgba(79, 70, 229, 0.8);
+        color: #e5e7eb;
+      }
+
+      .chip.active {
+        background: radial-gradient(circle at top, #4f46e5aa, #4f46e5);
+        color: #e5e7eb;
+        border-color: transparent;
+        box-shadow: 0 0 14px rgba(79, 70, 229, 0.75);
+      }
+
+      .template-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .template-card {
+        border-radius: var(--radius-xl);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: radial-gradient(circle at top, #0f172a, #020617);
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+
+      .template-title {
+        font-weight: 600;
+        margin-bottom: 3px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .template-badge {
+        border-radius: var(--radius-full);
+        padding: 2px 6px;
+        font-size: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        color: var(--text-muted);
+      }
+
+      .template-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .template-row {
+        display: flex;
+        justify-content: space-between;
+        color: var(--text-muted);
+      }
+
+      .template-row strong {
+        color: #e5e7eb;
+      }
+
+      .progress-bar {
+        position: relative;
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+
+      .progress-inner {
+        position: absolute;
+        inset: 0;
+        transform-origin: left;
+        background: linear-gradient(90deg, #22c55e, #4ade80, #a3e635);
+      }
+
+      .slider-row {
+        margin-top: 6px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .slider-label {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .slider-value {
+        font-size: 12px;
+        text-align: right;
+        color: #e5e7eb;
+      }
+
+      input[type="range"] {
+        width: 100%;
+      }
+
+      select,
+      input[type="number"] {
+        width: 100%;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        padding: 5px 9px;
+        font-size: 12px;
+        background: rgba(15, 23, 42, 0.95);
+        color: var(--text-main);
+      }
+
+      .small-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 6px 0 10px;
+      }
+
+      @media (max-width: 768px) {
+        .small-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .pill-block {
+        font-size: 11px;
+        padding: 6px 10px;
+        border-radius: var(--radius-xl);
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px dashed rgba(148, 163, 184, 0.7);
+        color: var(--text-muted);
+      }
+
+      .pill-block strong {
+        color: #e5e7eb;
+      }
+
+      .bar-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        margin-top: 4px;
+      }
+
+      .bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .bar-bg {
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        overflow: hidden;
+      }
+
+      .bar-fill-mlp {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #4ade80);
+      }
+
+      .bar-fill-rob {
+        height: 100%;
+        background: linear-gradient(90deg, #38bdf8, #6366f1);
+      }
+
+      .provider-tag {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: rgba(15, 23, 42, 0.95);
+        color: #e5e7eb;
+      }
+
+      footer {
+        margin-top: 22px;
+        font-size: 11px;
+        color: var(--text-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      footer a {
+        color: #a5b4fc;
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
+    </style>
+
+    <!-- React + ReactDOM + Babel (CDN) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo } = React;
+
+      // 공통 상수
+      const TEMPLATE_INFO = {
+        minimal: { label: "Minimal", tokens: 50, desc: "짧고 직접적인 한두 문장" },
+        standard: { label: "Standard", tokens: 200, desc: "보통 수준의 단계적 설명" },
+        verbose: { label: "Verbose", tokens: 500, desc: "교육용에 가까운 장문 설명" },
+        technical: { label: "Technical", tokens: 400, desc: "수식·복잡한 기술 설명" },
+        executive: { label: "Executive", tokens: 150, desc: "의사결정용 요약" }
+      };
+
+      const PROVIDER_PRICES = {
+        gpt4o: { label: "OpenAI GPT-4o (출력 10$/M)", price: 10 },
+        gemini: { label: "Google Gemini 2.5 Pro (출력 10$/M)", price: 10 },
+        claude: { label: "Anthropic Claude Sonnet 4 (출력 15$/M)", price: 15 }
+      };
+
+      function formatNumber(n) {
+        return n.toLocaleString("en-US");
+      }
+
+      function formatMoney(n) {
+        return "$" + n.toFixed(2);
+      }
+
+      // === Router Simulator ===
+      function RouterSimulator() {
+        const [question, setQuestion] = useState(
+          "예) -36, -29, -22, …, 41, 48이 있을 때, 이 수열에 포함된 항의 개수는?"
+        );
+        const [difficulty, setDifficulty] = useState("simple");
+        const [provider, setProvider] = useState("gpt4o");
+
+        const alwaysVerboseTokens = TEMPLATE_INFO.verbose.tokens;
+
+        const pickedTemplateKey = useMemo(() => {
+          switch (difficulty) {
+            case "simple":
+              return "minimal";
+            case "normal":
+              return "standard";
+            case "complex":
+              return "verbose";
+            case "executive":
+              return "executive";
+            case "technical":
+              return "technical";
+            default:
+              return "standard";
+          }
+        }, [difficulty]);
+
+        const pickedTemplate = TEMPLATE_INFO[pickedTemplateKey];
+        const providerPrice = PROVIDER_PRICES[provider].price;
+
+        const outputTokensVerbose = alwaysVerboseTokens;
+        const outputTokensDTS = pickedTemplate.tokens;
+
+        const reductionPercent =
+          ((outputTokensVerbose - outputTokensDTS) / outputTokensVerbose) * 100;
+
+        const costVerbosePerQuery = (outputTokensVerbose / 1_000_000) * providerPrice;
+        const costDTSPerQuery = (outputTokensDTS / 1_000_000) * providerPrice;
+        const costSave = costVerbosePerQuery - costDTSPerQuery;
+
+        const millionSave = costSave * 1_000_000; // 1M 개 비슷한 질문 처리 시
+
+        return (
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">
+                  <span className="card-title-dot" />
+                  DTS 라우터 체험
+                </div>
+                <div className="card-caption">
+                  질문 난이도에 따라 선택되는 템플릿과 토큰·비용을 비교해 보세요.
+                </div>
+              </div>
+              <span className="pill pill-green">실시간 시뮬레이터</span>
+            </div>
+
+            <div className="section-label">1 · 질문 예시</div>
+            <textarea
+              className="question-input"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="여기에 LLM에 던질 질문을 적어보세요."
+            />
+
+            <div className="section-label" style={{ marginTop: 10 }}>
+              2 · 질문 난이도
+            </div>
+            <div className="chip-row">
+              <button
+                className={"chip " + (difficulty === "simple" ? "active" : "")}
+                onClick={() => setDifficulty("simple")}
+              >
+                간단 계산/사실
+              </button>
+              <button
+                className={"chip " + (difficulty === "normal" ? "active" : "")}
+                onClick={() => setDifficulty("normal")}
+              >
+                보통 설명
+              </button>
+              <button
+                className={"chip " + (difficulty === "complex" ? "active" : "")}
+                onClick={() => setDifficulty("complex")}
+              >
+                복잡한 추론/교육용
+              </button>
+              <button
+                className={"chip " + (difficulty === "executive" ? "active" : "")}
+                onClick={() => setDifficulty("executive")}
+              >
+                임원용 요약
+              </button>
+              <button
+                className={"chip " + (difficulty === "technical" ? "active" : "")}
+                onClick={() => setDifficulty("technical")}
+              >
+                기술 문서 스타일
+              </button>
+            </div>
+
+            <div className="section-label" style={{ marginTop: 8 }}>
+              3 · LLM 제공자 (비용 기준)
+            </div>
+            <select value={provider} onChange={(e) => setProvider(e.target.value)}>
+              {Object.entries(PROVIDER_PRICES).map(([key, v]) => (
+                <option key={key} value={key}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+
+            <div className="template-grid">
+              <div className="template-card">
+                <div className="template-title">
+                  <span>항상 장문 템플릿</span>
+                  <span className="template-badge">Baseline</span>
+                </div>
+                <div className="template-rows">
+                  <div className="template-row">
+                    <span>출력 토큰 상한</span>
+                    <span>
+                      <strong>{outputTokensVerbose}</strong> tokens
+                    </span>
+                  </div>
+                  <div className="template-row">
+                    <span>질문 1개당 비용</span>
+                    <span>
+                      <strong>{costVerbosePerQuery.toExponential(2)}</strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="template-card">
+                <div className="template-title">
+                  <span>DTS 선택 템플릿</span>
+                  <span className="template-badge">{pickedTemplate.label}</span>
+                </div>
+                <div className="template-rows">
+                  <div className="template-row">
+                    <span>출력 토큰 상한</span>
+                    <span>
+                      <strong>{outputTokensDTS}</strong> tokens
+                    </span>
+                  </div>
+                  <div className="template-row">
+                    <span>질문 1개당 비용</span>
+                    <span>
+                      <strong>{costDTSPerQuery.toExponential(2)}</strong>
+                    </span>
+                  </div>
+                  <div className="template-row">
+                    <span>토큰 절감률</span>
+                    <span>
+                      <strong>{reductionPercent.toFixed(1)}%</strong>
+                    </span>
+                  </div>
+                </div>
+                <div className="progress-bar">
+                  <div
+                    className="progress-inner"
+                    style={{ transform: `scaleX(${reductionPercent / 100})` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pill-block" style={{ marginTop: 10 }}>
+              비슷한 질문이 <strong>100만 개</strong> 들어온다고 가정하면, 이 난이도 분류에서만
+              약{" "}
+              <strong>
+                {formatMoney(millionSave >= 0 ? millionSave : 0)}
+              </strong>{" "}
+              정도의 출력 토큰 비용을 절감할 수 있습니다. (템플릿 토큰 상한 기준 단순 추정)
+            </div>
+          </div>
+        );
+      }
+
+      // === Provider Comparison ===
+      function ProviderComparison() {
+        // 논문 Table 4의 토큰 절감률을 간단히 시각화 :contentReference[oaicite:3]{index=3}
+        const data = [
+          {
+            provider: "OpenAI GPT-4 계열",
+            mlp: 33.0,
+            rob: 32.1,
+            tag: "GPT-4o-mini 기준"
+          },
+          {
+            provider: "Google Gemini 2.x",
+            mlp: 33.9,
+            rob: 32.9,
+            tag: "Gemini 2.0 Flash Lite 기준"
+          },
+          {
+            provider: "Anthropic Claude 3",
+            mlp: 32.6,
+            rob: 31.7,
+            tag: "Claude 3 Haiku 기준"
+          }
+        ];
+
+        const maxPercent = 40;
+
+        return (
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">
+                  <span className="card-title-dot" />
+                  LLM 제공자별 토큰 절감 비교
+                </div>
+                <div className="card-caption">
+                  동일한 라우팅 결정을 3개 제공자에 적용했을 때 절감률 차이
+                </div>
+              </div>
+              <span className="pill pill-purple">Multi-provider</span>
+            </div>
+
+            <div className="section-body">
+              DTS는 질문의 의미만 보고 템플릿을 고르기 때문에, 라우터는{" "}
+              <strong>제공자에 상관없이 동일하게</strong> 동작합니다.  
+              다만 각 LLM이 실제로 생성하는 평균 길이가 달라서,
+              토큰 절감률은 아래처럼 조금씩 달라집니다.
+            </div>
+
+            {data.map((row) => (
+              <div key={row.provider} style={{ marginTop: 10 }}>
+                <div className="bar-label">
+                  <span>{row.provider}</span>
+                  <span className="provider-tag">{row.tag}</span>
+                </div>
+                <div className="bar-row">
+                  <div className="bar-label">
+                    <span>MLP 기반 DTS</span>
+                    <span>{row.mlp.toFixed(1)}%</span>
+                  </div>
+                  <div className="bar-bg">
+                    <div
+                      className="bar-fill-mlp"
+                      style={{ width: `${(row.mlp / maxPercent) * 100}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="bar-row">
+                  <div className="bar-label">
+                    <span>RoBERTa 기반 DTS</span>
+                    <span>{row.rob.toFixed(1)}%</span>
+                  </div>
+                  <div className="bar-bg">
+                    <div
+                      className="bar-fill-rob"
+                      style={{ width: `${(row.rob / maxPercent) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            <div className="section-body" style={{ marginTop: 10 }}>
+              <strong>핵심 메시지:</strong> 라우터 정확도는 어디서 쓰든 거의 동일하지만,
+              각 LLM의 “말이 많은 정도”가 달라서 절감되는 토큰 수는 32.6%~33.9% 사이에서
+              조금씩 달라집니다.
+            </div>
+          </div>
+        );
+      }
+
+      // === Cost Calculator ===
+      function CostCalculator() {
+        const [monthlyQueries, setMonthlyQueries] = useState(1_000_000);
+        const [outputPrice, setOutputPrice] = useState(10);
+        const [savingPercent, setSavingPercent] = useState(33);
+
+        const baselineCost = (monthlyQueries / 1_000_000) * outputPrice;
+        const optimizedCost = baselineCost * (1 - savingPercent / 100);
+        const saved = baselineCost - optimizedCost;
+
+        return (
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">
+                  <span className="card-title-dot" />
+                  비용 계산기
+                </div>
+                <div className="card-caption">
+                  DTS 도입 시 월간 출력 토큰 비용 절감 규모를 추정해 보세요.
+                </div>
+              </div>
+              <span className="pill pill-green">33% 절감 가정</span>
+            </div>
+
+            <div className="small-grid">
+              <div>
+                <div className="slider-label">월간 쿼리 수</div>
+                <input
+                  type="number"
+                  min="1"
+                  value={monthlyQueries}
+                  onChange={(e) => setMonthlyQueries(Number(e.target.value) || 0)}
+                />
+              </div>
+              <div>
+                <div className="slider-label">출력 단가 ($/1M tokens)</div>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  value={outputPrice}
+                  onChange={(e) => setOutputPrice(Number(e.target.value) || 0)}
+                />
+              </div>
+              <div>
+                <div className="slider-label">토큰 절감률 (%)</div>
+                <input
+                  type="range"
+                  min="10"
+                  max="60"
+                  value={savingPercent}
+                  onChange={(e) => setSavingPercent(Number(e.target.value))}
+                />
+                <div className="slider-value">{savingPercent.toFixed(0)}%</div>
+              </div>
+            </div>
+
+            <div className="kpi-row" style={{ marginTop: 4 }}>
+              <div className="kpi">
+                <div className="kpi-label">도입 전 출력 토큰 비용</div>
+                <div className="kpi-value">{formatMoney(baselineCost)}</div>
+                <div className="kpi-sub">
+                  {formatNumber(monthlyQueries)} 쿼리 × {outputPrice}$/1M tokens
+                </div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">DTS 도입 후 비용</div>
+                <div className="kpi-value">{formatMoney(optimizedCost)}</div>
+                <div className="kpi-sub">{savingPercent.toFixed(0)}% 절감 가정</div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">월간 절감 금액</div>
+                <div className="kpi-value" style={{ color: "#4ade80" }}>
+                  {formatMoney(saved)}
+                </div>
+                <div className="kpi-sub">연간 {formatMoney(saved * 12)}</div>
+              </div>
+            </div>
+
+            <div className="section-body">
+              논문 기준으로는 실제 실험에서 평균{" "}
+              <strong>약 33.2%의 출력 토큰 감소</strong>가 관측되었습니다.  
+              여기 계산기는 그 값을 자유롭게 바꿔보면서, 우리 서비스 규모에
+              어떤 의미가 있는지 감을 잡기 위한 용도입니다.
+            </div>
+          </div>
+        );
+      }
+
+      // === Architecture Comparison ===
+      function ArchitectureComparison() {
+        const mlpLatency = 5;
+        const robLatency = 50;
+        const mlpAcc = 90.5;
+        const robAcc = 89.5;
+        const mlpCost = 0.4; // per 1M queries
+        const robCost = 65.75; // per 1M queries
+
+        return (
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">
+                  <span className="card-title-dot" />
+                  MLP vs RoBERTa 라우터
+                </div>
+                <div className="card-caption">
+                  더 단순한 MLP가 오히려 정확도·비용 측면에서 유리했던 이유
+                </div>
+              </div>
+              <span className="pill pill-orange">Router 설계 인사이트</span>
+            </div>
+
+            <div className="kpi-row">
+              <div className="kpi">
+                <div className="kpi-label">MLP 기반 DTS</div>
+                <div className="kpi-value">90.5%</div>
+                <div className="kpi-sub">
+                  정확도, ≈ {mlpLatency}ms, ~26K params,{" "}
+                  {formatMoney(mlpCost)}/1M queries
+                </div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">RoBERTa 기반 DTS</div>
+                <div className="kpi-value">89.5%</div>
+                <div className="kpi-sub">
+                  정확도, ≈ {robLatency}ms, 125M params,{" "}
+                  {formatMoney(robCost)}/1M queries
+                </div>
+              </div>
+            </div>
+
+            <div className="section-body">
+              <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
+                <li>
+                  <strong>정확도:</strong> MLP가 RoBERTa보다 약 1%p 더 높음
+                </li>
+                <li>
+                  <strong>속도:</strong> 추론 지연은{" "}
+                  <strong>MLP가 수십 배 더 빠름</strong>
+                </li>
+                <li>
+                  <strong>비용:</strong> 100만 쿼리 기준 라우팅 비용도 MLP가 훨씬 저렴
+                </li>
+              </ul>
+              <div style={{ marginTop: 4 }}>
+                이 논문의 메시지는 명확합니다.  
+                <strong>“성능이 비슷하다면, 배포·운영이 쉬운 쪽을 선택하라.”</strong>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // === Intro / Summary ===
+      function IntroSummary() {
+        return (
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">
+                  <span className="card-title-dot" />
+                  Dynamic Template Selection (DTS) 요약
+                </div>
+                <div className="card-caption">
+                  “모든 질문에 같은 장문 프롬프트”를 쓰는 낭비를 줄이기 위한 템플릿 라우팅
+                </div>
+              </div>
+              <span className="pill">논문 요약</span>
+            </div>
+
+            <div className="kpi-row">
+              <div className="kpi">
+                <div className="kpi-label">라우팅 정확도</div>
+                <div className="kpi-value">90.5%</div>
+                <div className="kpi-sub">MLP 기반, MMLU 1,000문항 기준</div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">평균 출력 토큰 절감</div>
+                <div className="kpi-value">33.2%</div>
+                <div className="kpi-sub">3개 LLM 제공자 평균</div>
+              </div>
+              <div className="kpi">
+                <div className="kpi-label">추가 지연</div>
+                <div className="kpi-value">≈ 5ms</div>
+                <div className="kpi-sub">MLP 라우터 기준 per query</div>
+              </div>
+            </div>
+
+            <div className="section-body">
+              <ol style={{ margin: "0 0 0 16px", padding: 0 }}>
+                <li>
+                  <strong>질문 의미 파악:</strong> 쿼리를 임베딩/트랜스포머로 인코딩하고
+                  난이도/설명 필요도를 분류합니다.
+                </li>
+                <li>
+                  <strong>템플릿 라우팅:</strong> Minimal · Standard · Verbose · Technical ·
+                  Executive 5개 템플릿 중 하나를 선택합니다. 각 템플릿은
+                  <strong>시스템 프롬프트 + 토큰 상한</strong>으로 정의됩니다.
+                </li>
+                <li>
+                  <strong>비용 최적화:</strong> 출력 토큰이 입력보다 보통 4~8배 비싸기 때문에,
+                  길이를 줄이는 것만으로도 전체 비용을 크게 절감할 수 있습니다.
+                </li>
+              </ol>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        return (
+          <div className="page">
+            <header>
+              <div className="title-block">
+                <div className="title-highlight">
+                  <span>⚙️</span>
+                  <span>DTS: Dynamic Template Selection 인터랙티브 데모</span>
+                </div>
+                <h1>LLM 응답 템플릿 라우팅 · 토큰/비용 체험 사이트</h1>
+                <p className="subtitle">
+                  이 페이지는 DTS 논문 내용을 바탕으로, 왜 “질문마다 다른 템플릿”이 중요한지
+                  시각적으로 이해하고, 우리 서비스에 적용했을 때의 비용 절감 효과를 바로
+                  체험해 볼 수 있도록 만든 데모입니다.
+                </p>
+              </div>
+              <div className="badge-list">
+                <span className="badge">🚀 33% 출력 토큰 절감</span>
+                <span className="badge">🧠 90.5% 라우팅 정확도</span>
+                <span className="badge">💸 Output token 4~8× 더 비쌈</span>
+              </div>
+            </header>
+
+            <main>
+              <div>
+                <IntroSummary />
+                <RouterSimulator />
+              </div>
+              <div>
+                <ProviderComparison />
+                <CostCalculator />
+                <ArchitectureComparison />
+              </div>
+            </main>
+
+            <footer>
+              <div>
+                이 데모는{" "}
+                <strong>“Dynamic Template Selection for Output Token Generation Optimization”</strong>{" "}
+                논문 내용을 기반으로 작성되었습니다.
+              </div>
+              <div>
+                이 HTML 파일 하나만 정적 호스팅(GitHub Pages, Netlify, Vercel 등)에 올리면
+                바로 서비스용으로 배포할 수 있습니다.
+              </div>
+            </footer>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
